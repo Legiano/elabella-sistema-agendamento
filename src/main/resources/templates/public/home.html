@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security6" 
+      lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/x-icon" th:href="@{/img/favicon.ico/favicon.jpg}">
+
+
+    <title>ElaBella</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+
+    <style>
+        html, body { height: 100%; margin: 0; font-family: 'Poppins', sans-serif; scroll-behavior: smooth; }
+        body { display: flex; flex-direction: column; }
+
+        /* Navbar */
+        .navbar { background-color: rgba(255, 255, 255, 0.95); backdrop-filter: blur(6px); }
+        .navbar-brand { font-weight: 600; color: #d63384 !important; }
+        .nav-link { color: #333 !important; transition: color 0.2s ease-in-out; }
+        .nav-link:hover { color: #d63384 !important; }
+
+        /* Main */
+        main { min-height: 120vh; background: url('/img/fundo.jpg') center/cover no-repeat;
+               display: flex; flex-direction: column; justify-content: flex-end;
+               align-items: center; text-align: center; position: relative; color: white;
+               padding: 80px 20px 160px; }
+        main::before { content: ""; position: absolute; top:0; left:0; right:0; bottom:0; background: rgba(0,0,0,0.35); z-index:0; }
+        .main-content { position: relative; z-index: 1; margin-bottom: 40px; }
+        .main-content h1 { font-size: 3rem; font-weight: 700; margin-bottom: 1rem; text-shadow: 1px 1px 4px rgba(0,0,0,0.6); }
+        .main-content p { font-size: 1.4rem; font-weight: 400; margin-bottom: 1.8rem; }
+        .main-content a.btn { background-color: #d63384; color: #fff; border: none; font-weight: 500; transition: all 0.3s ease; }
+        .main-content a.btn:hover { transform: scale(1.05); }
+
+        /* Scroll indicator */
+        .scroll-indicator { position: relative; z-index: 2; color: #fff; font-size: 2rem; margin-bottom: 80px; animation: bounce 2s infinite; }
+        @keyframes bounce { 0%, 20%, 50%, 80%, 100% { transform: translateY(0); } 40% { transform: translateY(12px); } 60% { transform: translateY(6px); } }
+
+        /* Footer */
+        footer { background-color: rgba(255, 255, 255, 0.95); padding: 25px 0; margin-top: auto; text-align: center; }
+        footer a { color: #d63384; text-decoration: none; }
+        footer a:hover { text-decoration: underline; }
+        .btn-whatsapp { font-size: 1.1rem; padding: 10px 20px; background-color: #25D366; border: none; color: white; transition: all 0.3s ease-in-out; }
+        .btn-whatsapp:hover { transform: scale(1.02); box-shadow: 0 0 10px rgba(37,211,102,0.7); }
+
+        /* Responsividade */
+        @media (max-width: 768px) { .main-content h1 { font-size: 2.2rem; } .main-content p { font-size: 1.1rem; } }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-light shadow-sm fixed-top">
+    <div class="container">
+        <a class="navbar-brand fs-4" th:href="@{/}">💅 ElaBella</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" 
+                aria-controls="navbarNav" aria-expanded="false" aria-label="Alternar navegação">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav ms-auto">
+
+                <!-- Usuário não autenticado -->
+                <li class="nav-item" sec:authorize="isAnonymous()">
+                    <a class="nav-link" th:href="@{/servicos/publico}">Serviços</a>
+                </li>
+                <li class="nav-item" sec:authorize="isAnonymous()">
+                    <a class="nav-link" th:href="@{/clientes/novo}">Cadastro</a>
+                </li>
+                <li class="nav-item" sec:authorize="isAnonymous()">
+                    <a class="nav-link" th:href="@{/login}">Login</a>
+                </li>
+
+                <!-- Usuário autenticado -->
+                <li class="nav-item" sec:authorize="isAuthenticated()">
+                    <span class="nav-link">Olá, <b sec:authentication="name"></b></span>
+                </li>
+                <li class="nav-item" sec:authorize="isAuthenticated()">
+                    <a class="nav-link" th:href="@{/logout}">Sair</a>
+                </li>
+
+                <!-- Dropdown Admin -->
+                <li class="nav-item dropdown" sec:authorize="hasRole('ROLE_ADMIN')">
+                    <a class="nav-link dropdown-toggle" href="#" id="adminDropdown" role="button"
+                       data-bs-toggle="dropdown" aria-expanded="false">Admin</a>
+                    <ul class="dropdown-menu" aria-labelledby="adminDropdown">
+                        <li><a class="dropdown-item" th:href="@{/clientes}">Clientes</a></li>
+                        <li><a class="dropdown-item" th:href="@{/servicos}">Serviços</a></li>
+                        <li><a class="dropdown-item" th:href="@{/agendamentos}">Agendamentos</a></li>
+                    </ul>
+                </li>
+
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<main>
+    <div class="main-content">
+        <h1>Bem-vinda à ElaBella 💖</h1>
+        <p>Cuide da sua beleza com quem entende de você.</p>
+        <a th:href="@{/servicos/publico}" class="btn btn-lg shadow-sm">Conheça nossos serviços</a>
+    </div>
+
+    <a href="#footer" class="scroll-indicator">
+        <i class="fas fa-chevron-down"></i>
+    </a>
+</main>
+
+<footer id="footer">
+    <div class="container">
+        <a th:href="@{https://wa.me/5588999999999?text=Ol%C3%A1,%20gostaria%20de%20agendar%20um%20servi%C3%A7o%20na%20ElaBella.}" 
+           target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp mb-3">
+            <i class="fab fa-whatsapp me-1"></i> Fale Conosco
+        </a>
+        <p class="mb-1">
+            <i class="fab fa-instagram me-2"></i>
+            <a href="https://instagram.com/ela.bella.esmalteria" target="_blank" rel="noopener noreferrer">
+                @ela.bella.esmalteria
+            </a>
+        </p>
+        <small class="text-muted">© 2025 ElaBella. Todos os direitos reservados.</small>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

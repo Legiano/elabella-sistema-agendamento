@@ -1,0 +1,56 @@
+### 🧹 Arquivos e pastas a ignorar ###
+
+# Logs
+*.log
+*.out
+*.tmp
+
+# Arquivos de configuração sensíveis
+application.properties
+application.yml
+
+# Compilados e build
+/target/
+/build/
+/nbbuild/
+/dist/
+/nbdist/
+
+# Cache e temporários
+/.gradle/
+/mvnw
+/mvnw.cmd
+/.mvn/wrapper/maven-wrapper.jar
+/.mvn/wrapper/maven-wrapper.properties
+
+# Backups e arquivos de sistema
+*.class
+*.swp
+*.swo
+*.bak
+*.orig
+*.DS_Store
+Thumbs.db
+
+# IDEs e configurações locais
+/.idea/
+/.vscode/
+/nbproject/private/
+/out/
+/.settings/
+/.project
+.classpath
+.factorypath
+.springBeans
+.sts4-cache
+.apt_generated
+.nb-gradle/
+
+# Ignorar diretórios de build dentro de src (por segurança)
+!**/src/main/**/build/
+!**/src/test/**/build/
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+# Ignorar relatórios de testes
+/test-output/
