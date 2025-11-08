@@ -139,7 +139,7 @@ public String listarPublico(@RequestParam(required = false) Long servicoId,
         }
 
         if (agendamento.getDataHora().isBefore(LocalDateTime.now())) {
-            ra.addFlashAttribute("erro", "Não é possível agendar serviços para o passado.");
+            ra.addFlashAttribute("erro", "Não é possível agendar  esse serviços nesse horário.");
             return "redirect:/agendamentos/publico";
         }
 

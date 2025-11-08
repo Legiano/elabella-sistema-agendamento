@@ -18,6 +18,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
  *
  * @author Legiano
  */
+
 @Configuration
 public class AdminInitializer {
 

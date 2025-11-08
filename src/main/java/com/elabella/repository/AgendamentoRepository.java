@@ -5,7 +5,6 @@
 package com.elabella.repository;
 import com.elabella.model.Agendamento;
 import com.elabella.model.Cliente;
-import com.elabella.model.Usuario;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;

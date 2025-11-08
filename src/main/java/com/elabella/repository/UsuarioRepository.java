@@ -10,7 +10,8 @@ import org.springframework.stereotype.Repository;
 /**
  *
  * @author Legiano
- */@Repository
+ */
+@Repository
 public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     // Busca usuário pelo email
     Usuario findByEmail(String email);

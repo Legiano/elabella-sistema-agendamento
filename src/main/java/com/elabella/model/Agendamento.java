@@ -16,6 +16,7 @@ import org.springframework.format.annotation.DateTimeFormat; // << IMPORTANTE
  *
  * @author Legiano
  */
+
 @Entity
 public class Agendamento {
 
