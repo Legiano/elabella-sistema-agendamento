@@ -3,6 +3,7 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
 package com.elabella.repository;
+
 import com.elabella.model.Agendamento;
 import com.elabella.model.Cliente;
 import java.time.LocalDateTime;
@@ -10,49 +11,95 @@ import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
 
 /**
  *
  * @author Legiano
  */
+/**
+ * Repositório responsável por acessar os dados da entidade Agendamento.
+ *
+ * Herda de JpaRepository, o que fornece: - CRUD completo (salvar, buscar,
+ * deletar, atualizar) - paginação - ordenação
+ *
+ * Além disso, aqui definimos consultas personalizadas utilizadas no controle de
+ * horários e na rotina de agendamentos.
+ */
+@Repository
 public interface AgendamentoRepository extends JpaRepository<Agendamento, Long> {
 
-    // ======================
-    // LISTAGENS PADRÃO
-    // ======================
+    long countByServicoId(Long servicoId);
 
-    // Lista todos os agendamentos ordenados por data/hora (para Admin)
+    // ==============================================================
+    // LISTAGENS PADRÃO
+    // ==============================================================
+    /**
+     * Retorna todos os agendamentos do sistema, ordenados pela data e hora.
+     *
+     * Usado na área administrativa, permitindo visualizar a agenda completa de
+     * forma cronológica.
+     *
+     * @return
+     */
     List<Agendamento> findAllByOrderByDataHoraAsc();
 
-    // Lista todos os agendamentos de um cliente específico (para Cliente)
+    /**
+     * Busca todos os agendamentos de um cliente específico.
+     *
+     * Usado na área pública, para que o cliente veja seus próprios
+     * agendamentos.
+     *
+     * @param cliente
+     * @return
+     */
     List<Agendamento> findByCliente(Cliente cliente);
 
-    // Lista todos os agendamentos de um cliente, ordenados do mais recente para o mais antigo
+    /**
+     * Lista os agendamentos de um cliente, ordenando do mais recente para o
+     * mais antigo.
+     *
+     * Útil para melhorar a visualização do histórico do cliente.
+     *
+     * @param cliente
+     * @return
+     */
     List<Agendamento> findByClienteOrderByDataHoraDesc(Cliente cliente);
 
-    // ======================
-    // CONSULTA DE CONFLITOS
-    // ======================
-
+    // ==============================================================
+    // CONSULTA DE CONFLITOS DE HORÁRIO
+    // ==============================================================
     /**
-     * Verifica se existe algum agendamento que conflite com o período do novo agendamento.
+     * Verifica conflitos de horário entre agendamentos para um mesmo
+     * profissional.
      *
-     * Um conflito ocorre quando:
-     * AgendamentoExistente.início < NovoAgendamento.fim
-     * E AgendamentoExistente.fim > NovoAgendamento.início
+     * Regra de conflito (no banco): - Mesmo profissional - Agendamentos não
+     * CANCELADOS - Intervalo de horário existente intercepta o intervalo do
+     * novo
      *
-     * @param inicio Horário de início do novo agendamento
-     * @param fim Horário de fim do novo agendamento
-     * @param id ID do agendamento atual (usar 0L se for novo)
-     * @return Lista de agendamentos conflitantes
+     * Implementação em SQL nativo (MySQL) usando DATE_ADD.
+     *
+     * @param inicio
+     * @param fim
+     * @param id
+     * @param profissional
+     * @return
      */
-    @Query("SELECT a FROM Agendamento a JOIN a.servico s " +
-           "WHERE a.id <> :id " +
-           "AND a.dataHora < :fim " +
-           "AND FUNCTION('DATEADD', MINUTE, s.duracaoMinutos, a.dataHora) > :inicio")
+    @Query(value = """
+        SELECT a.*
+        FROM agendamento a
+        JOIN servico s ON a.servico_id = s.id
+        WHERE a.id <> :id
+          AND a.profissional = :profissional
+          AND a.status <> 'CANCELADO'
+          AND a.data_hora < :fim
+          AND DATE_ADD(a.data_hora, INTERVAL s.duracao_minutos MINUTE) > :inicio
+        """,
+            nativeQuery = true)
     List<Agendamento> findConflitos(
             @Param("inicio") LocalDateTime inicio,
             @Param("fim") LocalDateTime fim,
-            @Param("id") Long id
+            @Param("id") Long id,
+            @Param("profissional") String profissional
     );
 }

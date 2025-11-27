@@ -1,192 +1,265 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="pt-BR">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <link rel="icon" type="image/x-icon" href="/img/favicon.ico">
-        <title>ElaBella - Agendar Serviço</title>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <!-- Ícone do navegador -->
+    <link rel="icon" type="image/x-icon" href="/img/favicon.ico">
 
-        <style>
-            body {
-                font-family: 'Poppins', sans-serif;
-                background-color: #f8f9fa;
-            }
-            h1, h2 {
-                color: #d63384;
-                margin-bottom: 20px;
-            }
-            .btn-primary-eb {
-                background-color: #d63384;
-                border-color: #d63384;
-                color: white;
-                transition: all 0.3s;
-            }
-            .btn-primary-eb:hover {
-                background-color: #b82c73;
-                border-color: #b82c73;
-                transform: translateY(-1px);
-            }
-            .card {
-                box-shadow: 0 4px 12px rgba(0,0,0,0.05);
-                border-radius: 15px;
-            }
-            .navbar {
-                background-color: rgba(255, 255, 255, 0.95);
-                backdrop-filter: blur(6px);
-            }
-            .nav-link {
-                color: #333 !important;
-            }
-            .nav-link:hover {
-                color: #d63384 !important;
-            }
-            .navbar-brand {
-                color: #d63384 !important;
-                font-weight: 600;
-            }
-            .table thead th {
-                background-color: #d63384;
-                color: white;
-            }
-            main {
-                padding-top: 100px;
-                padding-bottom: 50px;
-            }
-            .alert {
-                border-radius: 10px;
-            }
-            .badge-status {
-                font-weight: 500;
-            }
-        </style>
-    </head>
-    <body>
+    <title>ElaBella - Agendar Serviço</title>
 
-        <nav class="navbar navbar-expand-lg navbar-light fixed-top shadow-sm">
-            <div class="container">
-                <a class="navbar-brand fs-5" th:href="@{/}">💅 ElaBella</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav"
-                        aria-controls="navbarNav" aria-expanded="false" aria-label="Alternar navegação">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="collapse navbar-collapse" id="navbarNav">
-                    <ul class="navbar-nav ms-auto">
-                        <li class="nav-item"><a class="nav-link" th:href="@{/}">Início</a></li>
-                        <li class="nav-item"><a class="nav-link" th:href="@{/servicos/publico}">Serviços</a></li>
-                        <li class="nav-item"><a class="nav-link active" th:href="@{/agendamentos/publico}">Meus Agendamentos</a></li>
-                        <li class="nav-item"><a class="nav-link" th:href="@{/logout}">Sair</a></li>
-                    </ul>
+    <!-- Bootstrap 5 (CSS) -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Ícones Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+    <!--
+        Estilos visuais da página:
+        - Cores da marca (rosa #d63384)
+        - Navbar com efeito blur
+        - Sombras e arredondamento em cards
+    -->
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f8f9fa;
+        }
+        h1, h2 {
+            color: #d63384;
+            margin-bottom: 20px;
+        }
+        .btn-primary-eb {
+            background-color: #d63384;
+            border-color: #d63384;
+            color: white;
+            transition: all 0.3s;
+        }
+        .btn-primary-eb:hover {
+            background-color: #b82c73;
+            border-color: #b82c73;
+            transform: translateY(-1px);
+        }
+        .card {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            border-radius: 15px;
+        }
+        .navbar {
+            background-color: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(6px);
+        }
+        .nav-link:hover {
+            color: #d63384 !important;
+        }
+        main {
+            padding-top: 100px;
+            padding-bottom: 50px;
+        }
+        .table thead th {
+            background-color: #d63384;
+            color: white;
+        }
+        .badge-status {
+            font-weight: 500;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- =============================== -->
+    <!-- 🔹 NAVBAR SUPERIOR DO SISTEMA -->
+    <!-- =============================== -->
+    <nav class="navbar navbar-expand-lg navbar-light fixed-top shadow-sm">
+        <div class="container">
+            <!-- Logo / Home -->
+            <a class="navbar-brand fs-5" th:href="@{/}">💅 ElaBella</a>
+
+            <!-- Botão responsivo -->
+            <button class="navbar-toggler" ...>
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <!-- Menu -->
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li><a class="nav-link" th:href="@{/}">Início</a></li>
+                    <li><a class="nav-link" th:href="@{/servicos/publico}">Serviços</a></li>
+
+                    <!-- Página atual -->
+                    <li><a class="nav-link active" th:href="@{/agendamentos/publico}">Meus Agendamentos</a></li>
+
+                    <li><a class="nav-link" th:href="@{/logout}">Sair</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container">
+
+        <!-- Título -->
+        <h1 class="text-center">📅 Agendar Serviço</h1>
+
+        <!-- =============================== -->
+        <!-- 🔹 ALERTAS DE SUCESSO E ERRO -->
+        <!-- =============================== -->
+        <!-- Exibe mensagem enviada via RedirectAttributes -->
+        <div th:if="${sucesso}" class="alert alert-success text-center" th:text="${sucesso}"></div>
+        <div th:if="${erro}" class="alert alert-danger text-center" th:text="${erro}"></div>
+
+        <!-- =============================== -->
+        <!-- 🔹 FORMULÁRIO DE AGENDAMENTO -->
+        <!-- =============================== -->
+        <div class="card p-4 mb-5">
+
+            <!-- Formulário ligado ao objeto 'agendamento' -->
+            <form th:action="@{/agendamentos/publico/salvar}" method="post" th:object="${agendamento}">
+
+                <!-- Campo oculto para edição -->
+                <input type="hidden" th:field="*{id}" />
+
+                <!-- Serviço -->
+                <div class="mb-3">
+                    <label class="fw-bold">Serviço</label>
+
+                    <!--
+                        th:field vincula ao atributo servico.id
+                        Lista preenchida a partir do controller
+                    -->
+                    <select class="form-select" th:field="*{servico.id}" required>
+                        <option value="">-- Selecione um Serviço --</option>
+
+                        <!-- Lista dinâmica -->
+                        <option th:each="s : ${servicos}"
+                                th:value="${s.id}"
+                                th:text="${s.tipo != null ? s.tipo.descricao : 'Serviço inválido'}"></option>
+                    </select>
+
+                    <!-- Mensagem de erro -->
+                    <small class="text-danger"
+                           th:if="${#fields.hasErrors('servico')}"
+                           th:errors="*{servico}"></small>
                 </div>
-            </div>
-        </nav>
 
-        <main class="container">
-            <h1 class="text-center">📅 Agendar Serviço</h1>
+                <!-- Data e Hora -->
+                <div class="mb-3">
+                    <label class="fw-bold">Data e Hora</label>
 
-            <!-- Alertas -->
-            <div th:if="${sucesso}" class="alert alert-success text-center" th:text="${sucesso}"></div>
-            <div th:if="${erro}" class="alert alert-danger text-center" th:text="${erro}"></div>
-
-            <!-- Formulário de Agendamento -->
-            <div class="card p-4 mb-5">
-                <form th:action="@{/agendamentos/publico/salvar}" method="post" th:object="${agendamento}">
-                    <input type="hidden" th:field="*{id}" />
-
-                    <!-- Seleção de Serviço -->
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Serviço</label>
-                        <select class="form-select" th:field="*{servico.id}" required>
-                            <option value="">-- Selecione um Serviço --</option>
-                            <option th:each="s : ${servicos}" th:value="${s.id}"
-                                    th:text="${s.tipo != null ? s.tipo.descricao : 'Serviço inválido'}"></option>
-                        </select>
-
-                        <small class="text-danger" th:if="${#fields.hasErrors('servico')}" th:errors="*{servico}"></small>
-                    </div>
-
-                    <!-- Data e Hora -->
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Data e Hora</label>
-                        <input type="datetime-local" th:field="*{dataHora}" class="form-control" required
-                               th:attr="min=${minDataHora}" />
-
-                        <small class="text-danger" th:if="${#fields.hasErrors('dataHora')}" th:errors="*{dataHora}"></small>
-                    </div>
-
-                    <!-- Observações -->
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Observações</label>
-                        <textarea th:field="*{observacoes}" class="form-control" placeholder="Observações adicionais (opcional)"></textarea>
-                        <small class="text-danger" th:if="${#fields.hasErrors('observacoes')}" th:errors="*{observacoes}"></small>
-                    </div>
-
-                    <div class="text-center">
-                        <button type="submit" class="btn btn-primary-eb">
-                            <i class="fas fa-calendar-check me-2"></i> Agendar
-                        </button>
-                    </div>
-                </form>
-            </div>
-
-            <!-- Lista de Agendamentos -->
-            <div th:if="${agendamentosCliente != null and !agendamentosCliente.isEmpty()}">
-                <h2 class="text-center">Seus Agendamentos</h2>
-                <div class="table-responsive">
-                    <table class="table table-striped table-bordered align-middle">
-                        <thead>
-                            <tr>
-                                <th>Data e Hora</th>
-                                <th>Serviço</th>
-                                <th>Profissional</th>
-                                <th>Status</th>
-                                <th>Ações</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr th:each="a : ${agendamentosCliente}">
-                                <td th:text="${a.dataHora != null ? #temporals.format(a.dataHora,'dd/MM/yyyy HH:mm') : 'N/A'}"></td>
-                                <td th:text="${a.servico != null && a.servico.tipo != null ? a.servico.tipo.descricao : 'N/A'}"></td>
-                                <td th:text="${a.servico != null && a.servico.profissional != null ? a.servico.profissional : '-'}"></td>
-                                <td>
-                                    <span class="badge badge-status"
-                                          th:classappend="${a.status != null ? (a.status.name() == 'CANCELADO' ? ' bg-danger' : (a.status.name() == 'CONCLUIDO' ? ' bg-success' : ' bg-primary')) : ' bg-secondary'}"
-                                          th:text="${a.status != null ? a.status.name() : 'Pendente'}"></span>
-                                </td>
-                                <td>
-                                    <a th:if="${a.status != null and a.status.name() == 'AGENDADO' and a.dataHora != null and a.dataHora.isAfter(T(java.time.LocalDateTime).now())}"
-                                       th:href="@{/agendamentos/publico/cancelar/{id}(id=${a.id})}" 
-                                       class="btn btn-sm btn-outline-danger"
-                                       onclick="return confirm('Deseja realmente CANCELAR este agendamento? Esta ação não pode ser desfeita.');">
-                                        <i class="fas fa-times-circle me-1"></i> Cancelar
-                                    </a>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
+                    <!--
+                        Campo datetime-local
+                        th:attr="min" evita agendamento no passado
+                    -->
+                    <input type="datetime-local"
+                           class="form-control"
+                           th:field="*{dataHora}"
+                           th:attr="min=${minDataHora}"
+                           required>
                 </div>
+
+                <!-- Observações -->
+                <div class="mb-3">
+                    <label class="fw-bold">Observações</label>
+                    <textarea th:field="*{observacoes}"
+                              class="form-control"
+                              placeholder="Observações adicionais (opcional)"></textarea>
+                </div>
+
+                <!-- Botão enviar -->
+                <div class="text-center">
+                    <button type="submit" class="btn btn-primary-eb">
+                        <i class="fas fa-calendar-check me-2"></i> Agendar
+                    </button>
+                </div>
+
+            </form>
+        </div>
+
+        <!-- =============================== -->
+        <!-- 🔹 LISTA DE AGENDAMENTOS DO CLIENTE -->
+        <!-- =============================== -->
+        <div th:if="${agendamentosCliente != null and !agendamentosCliente.isEmpty()}">
+
+            <h2 class="text-center">Seus Agendamentos</h2>
+
+            <div class="table-responsive">
+                <table class="table table-striped table-bordered">
+
+                    <thead>
+                        <tr>
+                            <th>Data e Hora</th>
+                            <th>Serviço</th>
+                            <th>Profissional</th>
+                            <th>Status</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        <!-- Loop com cada agendamento -->
+                        <tr th:each="a : ${agendamentosCliente}">
+
+                            <!-- Data formatada -->
+                            <td th:text="${#temporals.format(a.dataHora,'dd/MM/yyyy HH:mm')}"></td>
+
+                            <!-- Serviço (mostra descrição do tipo) -->
+                            <td th:text="${a.servico.tipo.descricao}"></td>
+
+                            <!-- Profissional -->
+                            <td th:text="${a.servico.profissional != null ? a.servico.profissional : '-'}"></td>
+
+                            <!-- Status com cores -->
+                            <td>
+                                <span class="badge badge-status"
+                                      th:classappend="${a.status.name() == 'CANCELADO' ? ' bg-danger' :
+                                                       a.status.name() == 'CONCLUIDO' ? ' bg-success' :
+                                                       ' bg-primary'}"
+                                      th:text="${a.status.name()}">
+                                </span>
+                            </td>
+
+                            <!-- Ação: Cancelar -->
+                            <td>
+                                <a th:if="${a.status.name() == 'AGENDADO' 
+                                           and a.dataHora.isAfter(T(java.time.LocalDateTime).now())}"
+                                   th:href="@{/agendamentos/publico/cancelar/{id}(id=${a.id})}"
+                                   class="btn btn-sm btn-outline-danger"
+                                   onclick="return confirm('Deseja realmente CANCELAR este agendamento? Esta ação não pode ser desfeita.');">
+                                   <i class="fas fa-times-circle me-1"></i> Cancelar
+                                </a>
+                            </td>
+
+                        </tr>
+                    </tbody>
+
+                </table>
             </div>
 
-            <div th:if="${agendamentosCliente == null or agendamentosCliente.isEmpty()}" 
-                 class="alert alert-info text-center mt-4">
-                Você não tem agendamentos ativos. Agende agora!
-            </div>
-        </main>
+        </div>
 
-        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-        <script>
-                                           document.addEventListener('DOMContentLoaded', function () {
-                                               document.querySelectorAll('.alert-success, .alert-danger').forEach(alert => {
-                                                   setTimeout(() => {
-                                                       alert.style.transition = 'opacity 0.5s ease';
-                                                       alert.style.opacity = '0';
-                                                       setTimeout(() => alert.remove(), 500);
-                                                   }, 4000);
-                                               });
-                                           });
-        </script>
+        <!-- Mensagem caso não tenha agendamentos -->
+        <div th:if="${agendamentosCliente == null or agendamentosCliente.isEmpty()}"
+             class="alert alert-info text-center mt-4">
+            Você não tem agendamentos ativos. Agende agora!
+        </div>
 
-    </body>
+    </main>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Script para desaparecer alertas automaticamente -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('.alert-success, .alert-danger').forEach(alert => {
+                setTimeout(() => {
+                    alert.style.transition = 'opacity 0.5s ease';
+                    alert.style.opacity = '0';
+                    setTimeout(() => alert.remove(), 500);
+                }, 4000);
+            });
+        });
+    </script>
+
+</body>
 </html>

@@ -18,36 +18,74 @@ import org.springframework.security.crypto.password.PasswordEncoder;
  *
  * @author Legiano
  */
+/**
+ * Classe responsável por inicializar dados essenciais no banco
+ * assim que a aplicação é iniciada.
+ *
+ * Utiliza um CommandLineRunner para criar automaticamente:
+ *  - um usuário ADMIN
+ *  - um cliente de teste
+ *
+ * Isso facilita o desenvolvimento, os testes e a apresentação,
+ * garantindo que sempre exista um administrador para realizar login.
+ */
 
 @Configuration
 public class AdminInitializer {
 
+    /**
+     * CommandLineRunner é executado automaticamente assim que a aplicação
+     * Spring Boot termina de inicializar.
+     *
+     * Aqui, ele verifica se já existem usuários e clientes no banco.
+     * Se não existirem, cria automaticamente:
+     *
+     *  - admin@elabella.com  (perfil ADMIN, senha "1234")
+     *  - cliente@teste.com   (cliente comum, senha "1234")
+     *
+     * Ambos são armazenados com a senha criptografada.
+     */
     @Bean
-    CommandLineRunner init(UsuarioRepository usuarioRepo, ClienteRepository clienteRepo, PasswordEncoder passwordEncoder) {
+    CommandLineRunner init(
+            UsuarioRepository usuarioRepo,
+            ClienteRepository clienteRepo,
+            PasswordEncoder passwordEncoder) {
+
         return (args) -> {
 
-            // 🔹 Admin
+            // =====================================================================
+            // 🔹 CRIAR ADMINISTRADOR PADRÃO (caso não exista)
+            // =====================================================================
+
             if (usuarioRepo.findByEmail("admin@elabella.com") == null) {
+
                 Usuario admin = new Usuario();
-                admin.setEmail("admin@elabella.com"); // login
-                admin.setSenha(passwordEncoder.encode("1234")); // senha criptografada
-                admin.setPerfil(Usuario.Perfil.ADMIN);
+                admin.setEmail("admin@elabella.com");                  // login do admin
+                admin.setSenha(passwordEncoder.encode("1234"));        // senha criptografada
+                admin.setPerfil(Usuario.Perfil.ADMIN);                 // Perfil ADMIN
+
                 usuarioRepo.save(admin);
                 System.out.println("Admin criado com sucesso!");
             }
 
-            // 🔹 Cliente de teste
+            // =====================================================================
+            // 🔹 CRIAR CLIENTE DE TESTE (caso não exista)
+            // =====================================================================
+
             if (clienteRepo.findByEmail("cliente@teste.com") == null) {
+
                 Cliente cliente = new Cliente();
                 cliente.setNome("Cliente Teste");
                 cliente.setTelefone("(11) 99999-9999");
-                cliente.setEmail("cliente@teste.com"); // login
-                cliente.setSenha(passwordEncoder.encode("1234")); // senha criptografada
+                cliente.setEmail("cliente@teste.com");
+                cliente.setSenha(passwordEncoder.encode("1234"));  // senha criptografada
+
                 clienteRepo.save(cliente);
                 System.out.println("Cliente de teste criado com sucesso!");
             }
         };
     }
 }
+
 
 

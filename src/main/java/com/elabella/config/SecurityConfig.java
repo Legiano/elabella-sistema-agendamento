@@ -16,39 +16,99 @@ import org.springframework.security.web.SecurityFilterChain;
  *
  * @author Legiano
  */
+
+/**
+ * Classe de configuração do Spring Security.
+ *
+ * Aqui são definidos:
+ *  - criptografia de senhas (PasswordEncoder)
+ *  - mecanismo de autenticação (DaoAuthenticationProvider)
+ *  - permissões de acesso às rotas
+ *  - configuração de login e logout
+ *  - integração com o CustomUserDetailsService
+ *
+ * Esta classe é essencial para garantir segurança e controle de acesso no sistema.
+ */
+
 @Configuration
 public class SecurityConfig {
 
-    // 🔹 1. Bean obrigatório para criptografia de senhas
+    // =========================================================================
+    // 1️⃣ BEAN DE CRIPTOGRAFIA DE SENHAS
+    // =========================================================================
+
+    /**
+     * PasswordEncoder baseado em BCrypt.
+     * 
+     * O BCrypt é o algoritmo mais recomendado atualmente para hash de senhas.
+     * Ele adiciona um salt automático e torna o hash mais seguro e resistente.
+     *
+     * Sempre que um usuário for criado ou editado, sua senha deve ser
+     * criptografada usando esse encoder.
+     */
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
-    // 🔹 2. Provedor de autenticação: conecta UserDetailsService com PasswordEncoder
+    // =========================================================================
+    // 2️⃣ PROVEDOR DE AUTENTICAÇÃO (UserDetailsService + PasswordEncoder)
+    // =========================================================================
+
+    /**
+     * Configura o AuthenticationProvider responsável por autenticar usuários.
+     *
+     * Ele conecta:
+     *  - CustomUserDetailsService → busca o usuário no banco
+     *  - PasswordEncoder → compara a senha informada com a senha criptografada
+     */
     @Bean
     public DaoAuthenticationProvider authenticationProvider(
             CustomUserDetailsService userDetailsService,
             PasswordEncoder passwordEncoder) {
 
         DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider();
-        authProvider.setUserDetailsService(userDetailsService);
-        authProvider.setPasswordEncoder(passwordEncoder);
+        authProvider.setUserDetailsService(userDetailsService); // responsável por carregar o usuário
+        authProvider.setPasswordEncoder(passwordEncoder);       // responsável por validar a senha
         return authProvider;
     }
 
-    // 🔹 3. Configuração do SecurityFilterChain
+    // =========================================================================
+    // 3️⃣ CONFIGURAÇÃO PRINCIPAL DO SPRING SECURITY
+    // =========================================================================
+
+    /**
+     * Define regras de segurança do sistema:
+     *  - quais URLs são públicas
+     *  - quem pode acessar cada área
+     *  - como o login funciona
+     *  - comportamento do logout
+     *
+     * Essa configuração segue o padrão moderno do Spring Security (versões 6+).
+     */
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 
         http
-            // Desativa CSRF e frameOptions (necessário para H2 console, caso use)
+            // -----------------------------------------------------------------
+            // 🔹 CSRF DESATIVADO
+            // -----------------------------------------------------------------
+            /**
+             * O CSRF é um mecanismo de segurança para formulários.
+             * Em sistemas pequenos ou APIs REST costuma ser desativado.
+             * Necessário para permitir o uso do H2-console sem erros.
+             */
             .csrf(csrf -> csrf.disable())
+
+            // Permite carregamento de páginas internas para o H2 console
             .headers(headers -> headers.frameOptions(frame -> frame.disable()))
 
-            // Controle de acesso
+            // -----------------------------------------------------------------
+            // 🔹 REGRAS DE AUTORIZAÇÃO (quem pode acessar o quê)
+            // -----------------------------------------------------------------
             .authorizeHttpRequests(auth -> auth
-                // Rotas públicas (permitAll)
+
+                // Rotas completamente públicas (acessíveis sem login)
                 .requestMatchers(
                         "/", "/login", "/logout",
                         "/clientes/novo", "/clientes/salvar-cadastro",
@@ -58,30 +118,34 @@ public class SecurityConfig {
                         "/h2-console/**"
                 ).permitAll()
 
-                // Rotas administrativas (somente ADMIN)
+                // Rotas apenas para ADMIN
                 .requestMatchers(
                         "/clientes/**",
                         "/servicos/**",
                         "/agendamentos/admin/**"
                 ).hasRole("ADMIN")
 
-                // Qualquer outra requisição exige autenticação
+                // Qualquer outra rota exige login
                 .anyRequest().authenticated()
             )
 
-            // Configuração do formulário de login
+            // -----------------------------------------------------------------
+            // 🔹 FORMULÁRIO DE LOGIN
+            // -----------------------------------------------------------------
             .formLogin(form -> form
-                .loginPage("/login")                 // URL do LoginController
-                .loginProcessingUrl("/login")        // URL que o Spring Security processa o POST
-                .defaultSuccessUrl("/", true)    // redireciona após login
-                .failureUrl("/login?error")          // erro de login
+                .loginPage("/login")              // URL da página de login
+                .loginProcessingUrl("/login")     // POST processado pelo Spring Security
+                .defaultSuccessUrl("/", true) // para onde vai após login com sucesso
+                .failureUrl("/login?error")       // mensagem de erro no login
                 .permitAll()
             )
 
-            // Configuração de logout
+            // -----------------------------------------------------------------
+            // 🔹 LOGOUT
+            // -----------------------------------------------------------------
             .logout(logout -> logout
-                .logoutUrl("/logout")                // URL para deslogar
-                .logoutSuccessUrl("/login?logout")   // redireciona após logout
+                .logoutUrl("/logout")             // rota de logout
+                .logoutSuccessUrl("/")            // volta para home após sair
                 .permitAll()
             );
 

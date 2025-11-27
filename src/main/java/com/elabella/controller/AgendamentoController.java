@@ -42,10 +42,11 @@ public class AgendamentoController {
     @Autowired
     private UsuarioRepository usuarioRepo;
 
-    // ======================
-    // MÉTODOS AUXILIARES
-    // ======================
+    // ============================================================
+    // MÉTODO AUXILIAR: Verifica Conflito
+    // ============================================================
     private boolean verificarConflito(Agendamento novoAgendamento, Servico servico) {
+
         if (servico == null || novoAgendamento.getDataHora() == null
                 || servico.getDuracaoMinutos() == null || servico.getDuracaoMinutos() <= 0) {
             return false;
@@ -53,150 +54,164 @@ public class AgendamentoController {
 
         LocalDateTime inicioNovo = novoAgendamento.getDataHora();
         LocalDateTime fimNovo = inicioNovo.plusMinutes(servico.getDuracaoMinutos());
+
         Long agendamentoId = novoAgendamento.getId() != null ? novoAgendamento.getId() : 0L;
 
-        List<Agendamento> conflitos = agendamentoRepo.findConflitos(inicioNovo, fimNovo, agendamentoId);
+        List<Agendamento> conflitos = agendamentoRepo.findConflitos(
+                inicioNovo,
+                fimNovo,
+                agendamentoId,
+                novoAgendamento.getProfissional()
+        );
+
         return !conflitos.isEmpty();
     }
 
-    // ======================
-    // REDIRECIONAMENTO PADRÃO
-    // ======================
+    // ============================================================
+    // REDIRECIONAMENTO AUTOMÁTICO
+    // ============================================================
     @GetMapping
     public String redirectAgendamentos(Principal principal) {
+
         if (principal == null) {
             return "redirect:/login";
         }
 
-        String email = principal.getName();
-
-        // Se for admin, redireciona para admin
-        Usuario admin = usuarioRepo.findByEmail(email);
+        Usuario admin = usuarioRepo.findByEmail(principal.getName());
         if (admin != null && admin.getPerfil() == Usuario.Perfil.ADMIN) {
             return "redirect:/agendamentos/admin";
         }
 
-        // Se não for admin, assume cliente
         return "redirect:/agendamentos/publico";
     }
 
-    // ======================
-    // PÚBLICO (CLIENTE)
-    // ======================
-  @GetMapping("/publico")
-public String listarPublico(@RequestParam(required = false) Long servicoId,
-                            Model model, Principal principal, RedirectAttributes ra) {
+    // ============================================================
+    // ÁREA DO CLIENTE
+    // ============================================================
+    @GetMapping("/publico")
+    public String listarPublico(@RequestParam(required = false) Long servicoId,
+            Model model, Principal principal, RedirectAttributes ra) {
+
+        Cliente cliente = clienteRepo.findByEmail(principal.getName());
+        if (cliente == null) {
+            ra.addFlashAttribute("erro", "Cliente não encontrado.");
+            return "redirect:/login";
+        }
+
+        model.addAttribute("agendamentosCliente", agendamentoRepo.findByCliente(cliente));
+        model.addAttribute("servicos", servicoRepo.findAll());
+
+        Agendamento novoAgendamento = new Agendamento();
+        novoAgendamento.setServico(new Servico());
+        novoAgendamento.setDataHora(LocalDateTime.now());
+
+        if (servicoId != null) {
+            servicoRepo.findById(servicoId).ifPresent(novoAgendamento::setServico);
+        }
+
+        model.addAttribute("agendamento", novoAgendamento);
+        return "public/agendamentos-publico";
+    }
+
+    @PostMapping("/publico/salvar")
+public String salvarPublico(@ModelAttribute("agendamento") @Valid Agendamento agendamento,
+                            BindingResult result,
+                            Principal principal,
+                            RedirectAttributes ra) {
+
     Cliente cliente = clienteRepo.findByEmail(principal.getName());
     if (cliente == null) {
-        ra.addFlashAttribute("erro", "Cliente não encontrado.");
+        ra.addFlashAttribute("erro", "Sessão inválida. Faça login novamente.");
         return "redirect:/login";
     }
 
-    // Lista de agendamentos do cliente
-    List<Agendamento> agendamentos = agendamentoRepo.findByCliente(cliente);
-    model.addAttribute("agendamentosCliente", agendamentos != null ? agendamentos : new ArrayList<>());
+    if (result.hasErrors()
+            || agendamento.getServico() == null || agendamento.getServico().getId() == null
+            || agendamento.getDataHora() == null) {
 
-    // Lista de serviços
-    List<Servico> servicos = servicoRepo.findAll();
-    model.addAttribute("servicos", servicos != null ? servicos : new ArrayList<>());
-
-    // Novo agendamento inicializado
-    Agendamento novoAgendamento = new Agendamento();
-    novoAgendamento.setServico(new Servico());
-    novoAgendamento.setDataHora(LocalDateTime.now()); // evita null em datetime-local
-    if (servicoId != null) {
-        servicoRepo.findById(servicoId).ifPresent(novoAgendamento::setServico);
-    }
-    model.addAttribute("agendamento", novoAgendamento);
-
-    return "public/agendamentos-publico";
-}
-
-
-    @PostMapping("/publico/salvar")
-    public String salvarPublico(@ModelAttribute("agendamento") @Valid Agendamento agendamento,
-            BindingResult result,
-            Principal principal,
-            RedirectAttributes ra) {
-
-        Cliente cliente = clienteRepo.findByEmail(principal.getName());
-        if (cliente == null) {
-            ra.addFlashAttribute("erro", "Sessão inválida. Faça login novamente.");
-            return "redirect:/login";
-        }
-
-        // Verifica erros de validação do form
-        if (result.hasErrors() || agendamento.getServico() == null || agendamento.getServico().getId() == null
-                || agendamento.getDataHora() == null) {
-            ra.addFlashAttribute("erro", "Dados obrigatórios faltando.");
-            return "redirect:/agendamentos/publico";
-        }
-
-        Servico servico = servicoRepo.findById(agendamento.getServico().getId()).orElse(null);
-        if (servico == null) {
-            ra.addFlashAttribute("erro", "Serviço não encontrado.");
-            return "redirect:/agendamentos/publico";
-        }
-
-        if (agendamento.getDataHora().isBefore(LocalDateTime.now())) {
-            ra.addFlashAttribute("erro", "Não é possível agendar  esse serviços nesse horário.");
-            return "redirect:/agendamentos/publico";
-        }
-
-        if (verificarConflito(agendamento, servico)) {
-            ra.addFlashAttribute("erro", "Horário indisponível! Conflito detectado com outro agendamento.");
-            return "redirect:/agendamentos/publico";
-        }
-
-        agendamento.setCliente(cliente);
-        agendamento.setServico(servico);
-        if (agendamento.getId() == null) {
-            agendamento.setStatus(Status.AGENDADO);
-        }
-
-        agendamentoRepo.save(agendamento);
-        ra.addFlashAttribute("sucesso", "Agendamento realizado com sucesso!");
+        ra.addFlashAttribute("erro", "Dados obrigatórios faltando.");
         return "redirect:/agendamentos/publico";
     }
 
+    Servico servico = servicoRepo.findById(agendamento.getServico().getId()).orElse(null);
+    if (servico == null) {
+        ra.addFlashAttribute("erro", "Serviço não encontrado.");
+        return "redirect:/agendamentos/publico";
+    }
+
+    if (agendamento.getDataHora().isBefore(LocalDateTime.now())) {
+        ra.addFlashAttribute("erro", "Não é possível agendar no passado.");
+        return "redirect:/agendamentos/publico";
+    }
+
+    if (verificarConflito(agendamento, servico)) {
+        ra.addFlashAttribute("erro",
+                "Horário indisponível! O profissional já possui um atendimento neste horário.");
+        return "redirect:/agendamentos/publico";
+    }
+
+    agendamento.setCliente(cliente);
+    agendamento.setServico(servico);
+    agendamento.setProfissional(servico.getProfissional());
+
+    if (agendamento.getId() == null) {
+        agendamento.setStatus(Status.AGENDADO);
+    }
+
+    agendamentoRepo.save(agendamento);
+    ra.addFlashAttribute("sucesso", "Agendamento realizado com sucesso!");
+
+    return "redirect:/agendamentos/publico";
+}
+
+
     @GetMapping("/publico/cancelar/{id}")
     public String cancelarPublico(@PathVariable Long id, Principal principal, RedirectAttributes ra) {
-        Cliente cliente = clienteRepo.findByEmail(principal.getName());
-        if (cliente == null) {
-            return "redirect:/login";
-        }
 
+        Cliente cliente = clienteRepo.findByEmail(principal.getName());
         Agendamento agendamento = agendamentoRepo.findById(id).orElse(null);
-        if (agendamento == null || !agendamento.getCliente().getId().equals(cliente.getId())) {
-            ra.addFlashAttribute("erro", "Agendamento não encontrado ou sem permissão.");
+
+        if (cliente == null || agendamento == null
+                || !agendamento.getCliente().getId().equals(cliente.getId())) {
+
+            ra.addFlashAttribute("erro", "Agendamento inválido.");
             return "redirect:/agendamentos/publico";
         }
 
         if (agendamento.getStatus() == Status.AGENDADO
                 && agendamento.getDataHora().isAfter(LocalDateTime.now())) {
+
             agendamento.setStatus(Status.CANCELADO);
             agendamentoRepo.save(agendamento);
-            ra.addFlashAttribute("sucesso", "Agendamento cancelado com sucesso!");
+
+            ra.addFlashAttribute("sucesso", "Agendamento cancelado!");
         } else {
-            ra.addFlashAttribute("erro", "Este agendamento não pode mais ser cancelado.");
+            ra.addFlashAttribute("erro", "Esse agendamento não pode ser cancelado.");
         }
+
         return "redirect:/agendamentos/publico";
     }
 
-    // ======================
-    // ADMIN
-    // ======================
+    // ============================================================
+    // ÁREA ADMINISTRATIVA
+    // ============================================================
     @GetMapping("/admin")
     public String listarAdmin(Model model, @RequestParam(required = false) Long id) {
-        Agendamento agendamento = (id != null) ? agendamentoRepo.findById(id).orElse(new Agendamento())
+
+        Agendamento agendamento = (id != null)
+                ? agendamentoRepo.findById(id).orElse(new Agendamento())
                 : new Agendamento();
 
         model.addAttribute("agendamento", agendamento);
         model.addAttribute("agendamentos", agendamentoRepo.findAllByOrderByDataHoraAsc());
         model.addAttribute("clientes", clienteRepo.findAll());
+
         List<Servico> servicos = servicoRepo.findAll();
         model.addAttribute("servicos", servicos);
-        model.addAttribute("profissionais", servicos.stream().map(Servico::getProfissional).distinct().toList());
+
+        model.addAttribute("profissionais",
+                servicos.stream().map(Servico::getProfissional).distinct().toList());
+
         return "admin/agendamentos";
     }
 
@@ -205,44 +220,64 @@ public String listarPublico(@RequestParam(required = false) Long servicoId,
             BindingResult result,
             RedirectAttributes ra) {
 
-        if (result.hasErrors() || null == agendamento.getCliente() || agendamento.getCliente().getId() == null
+        if (result.hasErrors()
+                || agendamento.getCliente() == null || agendamento.getCliente().getId() == null
                 || agendamento.getServico() == null || agendamento.getServico().getId() == null
                 || agendamento.getDataHora() == null) {
+
             ra.addFlashAttribute("erro", "Dados obrigatórios faltando.");
             return "redirect:/agendamentos/admin";
         }
 
-        try {
-            Cliente cliente = clienteRepo.findById(agendamento.getCliente().getId()).orElse(null);
-            Servico servico = servicoRepo.findById(agendamento.getServico().getId()).orElse(null);
+        Cliente cliente = clienteRepo.findById(agendamento.getCliente().getId()).orElse(null);
+        Servico servico = servicoRepo.findById(agendamento.getServico().getId()).orElse(null);
 
-            if (cliente == null || servico == null) {
-                ra.addFlashAttribute("erro", "Cliente ou serviço não encontrados.");
-                return "redirect:/agendamentos/admin";
-            }
-
-            agendamento.setCliente(cliente);
-            agendamento.setServico(servico);
-            if (agendamento.getId() == null) {
-                agendamento.setStatus(Status.AGENDADO);
-            }
-
-            agendamentoRepo.save(agendamento);
-            ra.addFlashAttribute("sucesso", "Agendamento salvo com sucesso!");
-        } catch (Exception e) {
-            ra.addFlashAttribute("erro", "Erro ao salvar agendamento: " + e.getMessage());
+        if (cliente == null || servico == null) {
+            ra.addFlashAttribute("erro", "Cliente ou serviço inválido.");
+            return "redirect:/agendamentos/admin";
         }
+
+        agendamento.setCliente(cliente);
+        agendamento.setServico(servico);
+        agendamento.setProfissional(servico.getProfissional());
+
+        LocalDateTime inicio = agendamento.getDataHora();
+        LocalDateTime fim = inicio.plusMinutes(servico.getDuracaoMinutos());
+        Long id = agendamento.getId() != null ? agendamento.getId() : 0L;
+
+        List<Agendamento> conflitos = agendamentoRepo.findConflitos(
+                inicio,
+                fim,
+                id,
+                agendamento.getProfissional()
+        );
+
+        if (!conflitos.isEmpty()) {
+            ra.addFlashAttribute("erro",
+                    "Conflito detectado! Já existe atendimento deste profissional nesse horário.");
+            return "redirect:/agendamentos/admin";
+        }
+
+        if (agendamento.getId() == null) {
+            agendamento.setStatus(Status.AGENDADO);
+        }
+
+        agendamentoRepo.save(agendamento);
+        ra.addFlashAttribute("sucesso", "Agendamento salvo com sucesso!");
+
         return "redirect:/agendamentos/admin";
     }
 
     @GetMapping("/remover/{id}")
     public String removerAdmin(@PathVariable Long id, RedirectAttributes ra) {
+
         if (agendamentoRepo.existsById(id)) {
             agendamentoRepo.deleteById(id);
             ra.addFlashAttribute("sucesso", "Agendamento removido com sucesso!");
         } else {
             ra.addFlashAttribute("erro", "Agendamento não encontrado.");
         }
+
         return "redirect:/agendamentos/admin";
     }
 
@@ -252,20 +287,21 @@ public String listarPublico(@RequestParam(required = false) Long servicoId,
     }
 
     @GetMapping("/novo")
-public String novoAgendamento(@RequestParam(required = false) Long servicoId,
-                              Principal principal,
-                              RedirectAttributes ra) {
-    if (principal == null) {
-        return "redirect:/login";
-    }
+    public String novoAgendamento(@RequestParam(required = false) Long servicoId,
+            Principal principal,
+            RedirectAttributes ra) {
 
-    Cliente cliente = clienteRepo.findByEmail(principal.getName());
-    if (cliente == null) {
-        ra.addFlashAttribute("erro", "Sessão inválida. Faça login novamente.");
-        return "redirect:/login";
-    }
+        if (principal == null) {
+            return "redirect:/login";
+        }
 
-    return "redirect:/agendamentos/publico?servicoId=" + servicoId;
+        Cliente cliente = clienteRepo.findByEmail(principal.getName());
+        if (cliente == null) {
+            ra.addFlashAttribute("erro", "Sessão inválida. Faça login novamente.");
+            return "redirect:/login";
+        }
+
+        return "redirect:/agendamentos/publico?servicoId=" + servicoId;
+    }
 }
 
-}
